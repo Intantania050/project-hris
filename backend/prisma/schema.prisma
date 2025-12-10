@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ================== ENUMS ==================
+enum Role {
+  superadmin
+  admin
+  employee
+}
+
+enum AttendanceStatus {
+  OnTime
+  Late
+  Absent
+}
+
+enum LeaveType {
+  Annual
+  Sick
+  Unpaid
+}
+
+enum LeaveStatus {
+  Pending
+  Approved
+  Rejected
+}
+
+// ================== USER MODEL ==================
+model User {
+  id                  Int            @id @default(autoincrement())
+  name                String
+  email               String         @unique
+  password            String
+  role                Role           @default(employee)
+  is_verified         Boolean        @default(false)
+
+  status              String         @default("Active")
+  annual_leave_quota  Int            @default(12)
+
+  profile_image       String?
+  last_login          DateTime?
+
+  reset_token         String?
+  reset_token_expired DateTime?
+
+  created_at          DateTime       @default(now())
+  updated_at          DateTime       @updatedAt
+
+  notifications       Notification[]
+  attendances         Attendance[]
+  leaves              Leave[]
+  auditLogs           AuditLog[]
+}
+
+// ================== NOTIFICATION MODEL ==================
+model Notification {
+  id          Int      @id @default(autoincrement())
+  userId      Int?
+  user        User?    @relation(fields: [userId], references: [id])
+  title       String
+  message     String
+  is_read     Boolean  @default(false)
+  created_at  DateTime @default(now())
+}
+
+// ================== ATTENDANCE MODEL ==================
+model Attendance {
+  id         Int               @id @default(autoincrement())
+  userId     Int
+  user       User              @relation(fields: [userId], references: [id])
+  date       DateTime
+  clockIn    DateTime?
+  clockOut   DateTime?
+  status     AttendanceStatus
+  created_at DateTime          @default(now())
+
+  @@index([userId, date])
+}
+
+// ================== LEAVE MODEL ==================
+model Leave {
+  id         Int         @id @default(autoincrement())
+  userId     Int
+  user       User        @relation(fields: [userId], references: [id])
+  type       LeaveType
+  startDate  DateTime
+  endDate    DateTime
+  days_taken Int
+  status     LeaveStatus
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+// ================== AUDIT LOG ==================
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int?
+  user       User?    @relation(fields: [userId], references: [id])
+  action     String
+  created_at DateTime @default(now())
+}
